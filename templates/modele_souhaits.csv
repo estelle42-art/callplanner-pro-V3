@@ -1,0 +1,7 @@
+Collaborateur,Date,Slot,Type
+Laurent,2025-11-03,T1,éviter
+Béatrice,2025-11-03,T5,préférer
+
+— OU — (format récurrent),Jour,Slot,Type
+Laurent,Lundi,T1,éviter
+Béatrice,Mardi,T5,préférer

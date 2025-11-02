@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>CallPlanner PRO — Lite (statique)</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.20.0/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>CallPlanner PRO — Lite (statique)</h1>
+    <div class="badge">Sans installation • Fichier unique • Fonctionne dans le navigateur</div>
+  </header>
+
+  <section class="guard" id="guard">
+    <div class="card">
+      <h2>🔐 Accès</h2>
+      <p>Entrez la clé d'accès fournie par le propriétaire.</p>
+      <input id="accessInput" type="password" placeholder="Clé d'accès"/>
+      <div class="row">
+        <button id="btnAccess">Valider</button>
+        <button id="btnOwner">Propriétaire</button>
+      </div>
+      <p class="hint">Astuce : la première fois, cliquez sur <b>Propriétaire</b> pour définir votre clé.</p>
+    </div>
+  </section>
+
+  <main id="app" class="hidden">
+    <nav>
+      <button data-tab="unit">1) Unités & collaborateurs</button>
+      <button data-tab="import">2) Import planning CSV</button>
+      <button data-tab="needs">3) Besoins TEL</button>
+      <button data-tab="wishes">4) Souhaits</button>
+      <button data-tab="compute">5) Calcul & alertes</button>
+      <button data-tab="export">6) Export CSV</button>
+      <span class="spacer"></span>
+      <button id="btnTheme">🌓</button>
+      <button id="btnReset">Réinitialiser</button>
+    </nav>
+
+    <section id="tab-unit" class="tab">
+      <h2>1) Unités & collaborateurs</h2>
+      <div class="grid2">
+        <div>
+          <label>Nom de l'unité</label>
+          <input id="unitName" placeholder="Ex : Groupe 2 – Urssaf CESU"/>
+        </div>
+        <div>
+          <label>Collaborateurs (séparés par des virgules)</label>
+          <input id="collabList" placeholder="Ex : Laurent,Béatrice,Nathalie"/>
+        </div>
+      </div>
+      <button id="btnCreateUnit">Créer / Mettre à jour l'unité</button>
+      <div id="unitsView"></div>
+    </section>
+
+    <section id="tab-import" class="tab hidden">
+      <h2>2) Import planning CSV (vierge ou partiellement rempli)</h2>
+      <p>Colonnes exigées : <b>Date, Jour, Collaborateur, Slot, Canal, Statut, Commentaire</b></p>
+      <div class="row">
+        <input type="file" id="fileCSV" accept=".csv"/>
+        <a class="link" href="templates/model_planning.csv" download>Télécharger le modèle CSV</a>
+      </div>
+      <pre id="importStatus"></pre>
+    </section>
+
+    <section id="tab-needs" class="tab hidden">
+      <h2>3) Besoins TEL (par date & slot)</h2>
+
+      <div class="grid4">
+        <input id="needDate" type="date"/>
+        <select id="needSlot">
+          <option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option>
+        </select>
+        <input id="needCount" type="number" min="0" value="1"/>
+        <button id="btnAddNeed">Ajouter besoin</button>
+      </div>
+
+      <hr style="opacity:.2;margin:18px 0;">
+
+      <h3>Importer des besoins (CSV ou Excel .xlsx)</h3>
+      <p class="hint">
+        Colonnes attendues : <b>Date</b>, <b>Slot</b>, <b>Besoin</b> (ou <b>Count</b>/<b>TEL</b>) — optionnel : <b>Unité</b>.
+        Si la colonne <b>Unité</b> est présente et que le nom de l’unité est saisi dans l’onglet 1, seules les lignes
+        correspondant à cette unité sont importées.
+      </p>
+      <div class="row">
+        <input type="file" id="needsFile" accept=".csv,.xlsx"/>
+        <label class="row" style="gap:6px;"><input id="needsReplace" type="checkbox"> Remplacer les besoins existants</label>
+        <button id="btnImportNeeds">Importer besoins</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnDownloadNeedsTemplate" class="link">Télécharger le modèle CSV (besoins)</button>
+      </div>
+      <div id="needsImportStatus" style="margin-top:8px;"></div>
+
+      <div id="needsView" style="margin-top:12px;"></div>
+    </section>
+
+    <section id="tab-wishes" class="tab hidden">
+      <h2>4) Souhaits collaborateurs</h2>
+
+      <!-- Souhaits ponctuels -->
+      <h3>Souhaits ponctuels (par date)</h3>
+      <div class="grid4">
+        <input id="wishCollab" placeholder="Collaborateur"/>
+        <input id="wishDate" type="date"/>
+        <select id="wishSlot">
+          <option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option>
+        </select>
+        <select id="wishType">
+          <option value="avoid">Éviter ce slot</option>
+          <option value="prefer">Préférer ce slot</option>
+        </select>
+        <button id="btnAddWish">Ajouter souhait</button>
+      </div>
+      <div id="wishesView"></div>
+
+      <hr style="opacity:.2;margin:18px 0;">
+
+      <!-- Souhaits récurrents -->
+      <h3>Souhaits récurrents (par jour de la semaine)</h3>
+      <div class="grid2">
+        <div class="card light">
+          <label>Collaborateur</label>
+          <input id="rwCollab" placeholder="Ex : Laurent">
+          <label>Jours concernés</label>
+          <div class="days">
+            <label><input type="checkbox" value="1"> Lun</label>
+            <label><input type="checkbox" value="2"> Mar</label>
+            <label><input type="checkbox" value="3"> Mer</label>
+            <label><input type="checkbox" value="4"> Jeu</label>
+            <label><input type="checkbox" value="5"> Ven</label>
+          </div>
+          <div class="row">
+            <select id="rwSlot">
+              <option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option>
+            </select>
+            <select id="rwType">
+              <option value="avoid">Éviter</option>
+              <option value="prefer">Préférer</option>
+            </select>
+          </div>
+          <button id="btnAddRecurring">Ajouter récurrence</button>
+        </div>
+        <div>
+          <div id="recurringView"></div>
+          <div class="row" style="margin-top:10px;">
+            <button id="btnApplyRecurring">Appliquer les récurrences aux dates du planning</button>
+          </div>
+          <p class="hint">Astuce : on applique aux dates détectées dans le planning importé et dans les besoins TEL.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-compute" class="tab hidden">
+      <h2>5) Calcul automatique & alertes</h2>
+      <button id="btnCompute">Calculer les affectations</button>
+      <div class="grid2">
+        <div>
+          <h3>Affectations proposées</h3>
+          <div id="assignmentsView"></div>
+        </div>
+        <div>
+          <h3>Alertes</h3>
+          <ul id="alertsView"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-export" class="tab hidden">
+      <h2>6) Exporter le planning final</h2>
+      <button id="btnExport">Exporter en CSV</button>
+      <p class="hint">Le fichier exporté reprend le format du modèle.</p>
+    </section>
+  </main>
+
+  <footer>
+    <small>CallPlanner PRO — Lite (statique). Données stockées dans votre navigateur (localStorage). Pas d'installation, pas de serveur.</small>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
